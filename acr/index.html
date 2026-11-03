@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACR: Domain-Adaptive Semantic Segmentation under Taxonomy Shift</title>
+  <meta name="description" content="ACR: Domain-Adaptive Semantic Segmentation under Taxonomy Shift in Specialized Domains. Anchored class recovery for cross-modality photovoltaic (EL, RGB, UV) segmentation.">
+  <meta name="keywords" content="Domain adaptive segmentation, taxonomy shift, photovoltaic inspection">
+
+  <!-- Link previews (X, LinkedIn, Slack). TODO: replace with your final page URL.
+  <meta property="og:title" content="ACR: Domain-Adaptive Semantic Segmentation under Taxonomy Shift in Specialized Domains">
+  <meta property="og:description" content="Anchored class recovery for segmentation under simultaneous distribution and taxonomy shift.">
+  <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/static/images/method.png">
+  <meta name="twitter:card" content="summary_large_image"> -->
+
+  <!-- Fonts and libraries; CSS and icon fonts are bundled in static/ -->
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="static/css/academicons.min.css">
+
+  <style>
+    :root {
+      --text: #1f2430;
+      --heading: #162033;
+      --muted: #667085;
+      --soft-bg: #f5f7fc;
+      --soft-bg-2: #fbfcff;
+      --border: rgba(21, 32, 51, 0.06);
+      --shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
+      --shadow-strong: 0 18px 48px rgba(16, 24, 40, 0.12);
+      --accent: #3f5efb;     /* ACR bars in charts */
+      --base-gray: #9ca3af;  /* other methods in charts */
+      --accent-soft: #b4c0fd;  /* ACR, shared-class bars */
+      --shared-gray: #d3d8e0;  /* other methods, shared-class bars */
+      --grid: #e9ecf2;
+      --axis: #c8ccd2;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Google Sans', 'Noto Sans', sans-serif; color: var(--text); background: #fff; }
+    .title { font-family: 'Google Sans', sans-serif; color: var(--heading); }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; overflow: hidden; background: linear-gradient(180deg, #fbfcff 0%, #f5f7fd 100%); }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(circle at 16% 16%, rgba(255, 170, 60, 0.10), transparent 20%),
+        radial-gradient(circle at 84% 12%, rgba(80, 110, 255, 0.10), transparent 22%);
+    }
+    .hero .hero-body, .section { position: relative; z-index: 1; }
+
+    .title.publication-title {
+      font-size: clamp(1.8rem, 4vw, 3.4rem); line-height: 1.12; letter-spacing: -0.03em;
+      max-width: 1120px; margin: 0 auto 0.9rem; text-wrap: balance;
+    }
+    .publication-venue {
+      font-family: 'Google Sans', sans-serif; font-size: clamp(1.2rem, 2.1vw, 1.8rem); font-weight: 800;
+      letter-spacing: 0.06em; color: #53627e; margin-bottom: 1.15rem;
+    }
+    .publication-authors { font-family: 'Google Sans', sans-serif; }
+    .publication-authors a { color: hsl(204, 86%, 53%) !important; }
+    .publication-authors a:hover { text-decoration: underline; }
+    .author-block { display: inline-block; }
+
+    .link-block { display: inline-block; margin: 0.2rem 0.28rem; }
+    .button.is-dark.is-rounded { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12); transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .button.is-dark.is-rounded:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(15, 23, 42, 0.14); }
+
+    /* "Coming soon" tooltip for buttons that have no link yet */
+    .coming-soon { position: relative; cursor: default; overflow: visible !important; }
+    .coming-soon::after {
+      content: "Coming soon"; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+      background: #222; color: #fff; padding: 4px 10px; border-radius: 5px; font-size: 0.75rem; white-space: nowrap;
+      pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; z-index: 10;
+    }
+    .coming-soon:hover::after, .coming-soon:focus::after { opacity: 1; visibility: visible; }
+
+    .hero-subtitle { color: var(--muted); max-width: 900px; margin: 1rem auto 0; line-height: 1.7; font-size: 1.1rem; }
+    .hero-subtitle b { color: #22314d; }
+
+    /* ---------- Sections ---------- */
+    .section-spacious { padding-top: 4rem; padding-bottom: 4rem; }
+    .soft-section { background: linear-gradient(180deg, var(--soft-bg-2) 0%, var(--soft-bg) 100%); }
+    .section-head { text-align: center; margin-bottom: 1.75rem; }
+    .section-head .title { margin-bottom: 0.75rem; }
+    /* Underlined initials of "Anchored Class Recovery" in the Method heading */
+    .acr-initial { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.15em; }
+    .pill {
+      display: inline-block; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.01em; color: #3155b7;
+      background: #ebf1ff; padding: 0.36rem 0.82rem; border-radius: 999px; margin-bottom: 1rem;
+    }
+    .section-intro { max-width: 940px; margin: 0 auto; color: var(--muted); line-height: 1.75; font-size: 1.08rem; }
+    .section-intro b { color: #22314d; }
+    .prose { max-width: 900px; margin: 0 auto; }
+    .prose p { line-height: 1.8; font-size: 1.05rem; color: #2b3342; text-align: justify; }
+    .prose p + p { margin-top: 1rem; }
+
+    .figure-frame { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 0.9rem; max-width: 1100px; margin: 0 auto; }
+    .figure-frame img { display: block; width: 100%; height: auto; border-radius: 14px; }
+    .caption-text { max-width: 940px; margin: 1.1rem auto 0; line-height: 1.75; font-size: 1rem; color: #2b3342; text-align: center; }
+
+    /* ---------- Highlight cards ---------- */
+    .highlights-shell {
+      max-width: 1100px; margin: 0 auto; padding: 1.2rem;
+      background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+      border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow);
+    }
+    .highlights-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.95rem; }
+    .highlights-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .highlight-card {
+      border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
+      padding: 1.15rem 1.05rem; text-align: left; background: #fff;
+    }
+    .card-amber { background: linear-gradient(180deg, #ffffff 0%, #fff8ee 100%); }
+    .card-blue  { background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 100%); }
+    .card-lilac { background: linear-gradient(180deg, #ffffff 0%, #f8f4ff 100%); }
+    .card-green { background: linear-gradient(180deg, #ffffff 0%, #f2fbf6 100%); }
+    .card-rose  { background: linear-gradient(180deg, #ffffff 0%, #fff6fb 100%); }
+    .highlight-topline { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #7282a0; margin-bottom: 0.65rem; }
+    .highlight-number { font-size: 2.3rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--heading); margin-bottom: 0.5rem; }
+    .highlight-number small { font-size: 1rem; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+    .highlight-title { font-size: 1.18rem; line-height: 1.2; color: var(--heading); margin-bottom: 0.7rem; font-weight: 800; }
+    .highlight-text { font-size: 1rem; line-height: 1.65; color: #5d6a7b; }
+    .highlight-text strong { color: #22314d; }
+
+    /* ---------- Bar charts ----------
+       ACR rows use the accent blue, other methods gray. Every bar is labeled with its value.
+       Bar length = value / 35 (the axis max); gridlines sit at 10, 20 and 30. */
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; max-width: 1100px; margin: 0 auto; }
+    .chart-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%); border: 1px solid var(--border);
+      border-radius: 24px; box-shadow: var(--shadow); padding: 1.35rem 1.3rem 1.1rem; text-align: left;
+    }
+    .chart-card.single { max-width: 720px; margin: 0 auto; }
+    .chart-title { font-size: 1.2rem; font-weight: 800; line-height: 1.2; color: var(--heading); }
+    .chart-subtitle { font-size: 0.95rem; line-height: 1.6; color: var(--muted); margin: 0.3rem 0 1rem; }
+    .bar-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 64px; }
+    .bar-label { align-self: center; padding: 3px 0.75rem 3px 0; font-size: 0.92rem; line-height: 1.25; color: #4a5568; }
+    .bar-row.ours .bar-label { color: var(--heading); font-weight: 800; }
+    .bar-track {
+      position: relative; min-height: 38px;
+      background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px);
+      background-size: calc(100% * 10 / 35) 100%;
+      box-shadow: inset 1px 0 0 var(--axis);
+    }
+    .bar-gap .bar-track { min-height: 12px; }
+    .bar {
+      position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      height: 18px; width: calc(var(--v) / 35 * 100%);
+      background: var(--base-gray); border-radius: 0 4px 4px 0;
+    }
+    .bar-row.ours .bar { background: var(--accent); }
+    .bar-value { align-self: center; padding-left: 0.6rem; line-height: 1.2; font-size: 0.92rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bar-row.ours .bar-value { color: var(--heading); font-weight: 800; }
+    .bar-value .delta { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+    .axis-ticks { position: relative; height: 1.5rem; border-top: 1px solid var(--axis); }
+    .axis-ticks span { position: absolute; top: 4px; transform: translateX(-50%); font-size: 0.75rem; color: #888; font-variant-numeric: tabular-nums; }
+    /* Paired charts: each method shows a light shared-class bar (--s) above a solid all-class bar (--a). */
+    .chart-card.paired .bar-row { grid-template-columns: 140px minmax(0, 1fr) 108px; }
+    .bar-row.pair .bar-track { min-height: 46px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .bar-row.pair .bar { position: static; transform: none; height: 16px; }
+    .bar-row.pair .bar-shared { width: calc(var(--s) / 35 * 100%); background: var(--shared-gray); }
+    .bar-row.pair .bar-all { width: calc(var(--a) / 35 * 100%); background: var(--base-gray); }
+    .bar-row.pair.ours .bar-shared { background: var(--accent-soft); }
+    .bar-row.pair.ours .bar-all { background: var(--accent); }
+    .bar-row.pair .bar-value { display: flex; flex-direction: column; gap: 4px; line-height: 16px; white-space: nowrap; }
+    .bar-row.pair .delta { display: inline; margin-left: 0.3rem; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: -0.4rem 0 0.9rem; font-size: 0.85rem; color: var(--muted); }
+    .chart-legend > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .swatch { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+    .swatch-shared { background: var(--shared-gray); }
+    .swatch-all { background: var(--base-gray); }
+    .chart-note { margin-top: 0.9rem; font-size: 0.95rem; line-height: 1.7; color: var(--muted); }
+    .chart-note strong { color: #22314d; }
+    .subhead { font-size: 1.25rem; font-weight: 800; color: var(--heading); text-align: center; margin: 2.75rem 0 1rem; }
+
+    /* ---------- Contact & BibTeX ---------- */
+    .narrow-frame { max-width: 900px; }
+    .contact-line { margin: 0; text-align: center; font-size: 1.05rem; color: #2b3342; }
+    .bibtex-frame pre { background: #f7f8fb; border-radius: 12px; font-size: 0.88rem; line-height: 1.65; text-align: left; margin: 0; }
+    .acknowledgments p { max-width: 900px; margin: 0 auto; font-size: 0.85rem; line-height: 1.6; color: var(--muted); text-align: center; }
+    .acknowledgments strong { color: #22314d; }
+    /* ---------- Responsive ---------- */
+    @media screen and (max-width: 1024px) {
+      .highlights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .highlights-grid.three, .chart-grid { grid-template-columns: 1fr; }
+    }
+    @media screen and (max-width: 768px) {
+      .section-spacious { padding-top: 3rem; padding-bottom: 3rem; }
+      .hero-subtitle, .section-intro { font-size: 1rem; }
+      .prose p { font-size: 1rem; text-align: left; }
+      .highlights-grid { grid-template-columns: 1fr; }
+    }
+    @media screen and (max-width: 600px) {
+      .figure-frame { padding: 0.5rem; border-radius: 16px; }
+      .figure-frame img { border-radius: 10px; }
+      .highlights-shell { padding: 0.75rem; }
+      .chart-card { padding: 1rem 0.8rem 0.8rem; }
+      .bar-row { grid-template-columns: 100px minmax(0, 1fr) 54px; }
+      .bar-label { font-size: 0.8rem; padding-right: 0.5rem; }
+      .bar-value { font-size: 0.85rem; padding-left: 0.45rem; }
+      .chart-card.paired .bar-row { grid-template-columns: 92px minmax(0, 1fr) 92px; }
+      .bar-row.pair .bar-value { font-size: 0.8rem; }
+      .bar-row.pair .delta { font-size: 0.68rem; margin-left: 0.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================ HERO ============================ -->
+<section class="hero">
+  <div class="hero-body">
+    <div class="container">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title publication-title">
+            ACR: Domain-Adaptive Semantic Segmentation under Taxonomy Shift in Specialized Domains
+          </h1>
+
+          <div class="publication-venue">WACV 2027</div>
+
+          <!-- TODO: add each author's homepage or Google Scholar link in href -->
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="https://scholar.google.com/citations?user=Srkd2A4AAAAJ&hl=en&oi=ao">Shiva Hanifi</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://scholar.google.com/citations?user=2UjDFCAAAAAJ&hl=en&oi=ao">Sasan Jafarnejad</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="#">Mathieu Cormier</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://scholar.google.com/citations?user=D8eNcygAAAAJ&hl=en&oi=ao">Gamal Elghazaly</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://scholar.google.com/citations?hl=en&user=mLggXRsAAAAJ&view_op=list_works&sortby=pubdate">Raphael Frank</a><sup>1</sup></span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>University of Luxembourg</span>&nbsp;&nbsp;
+            <span class="author-block"><sup>2</sup>SolarCleano</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <!-- Paper: replace the class "coming-soon" and tabindex with href="<paper URL>" once ready -->
+            <span class="link-block">
+              <a class="external-link button is-normal is-rounded is-dark coming-soon" tabindex="0" aria-label="Paper (coming soon)">
+                <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span>
+              </a>
+            </span>
+            <span class="link-block">
+              <a href="https://github.com/sntubix/acr" class="external-link button is-normal is-rounded is-dark">
+                <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
+              </a>
+            </span>
+            <span class="link-block">
+              <a href="https://huggingface.co/datasets/snt-ubix/escdd" class="external-link button is-normal is-rounded is-dark">
+                <span class="icon" aria-hidden="true">🤗</span><span>Data</span>
+              </a>
+            </span>
+            <!-- Poster: replace the class "coming-soon" and tabindex with href="static/poster.pdf" once ready -->
+            <span class="link-block">
+              <a class="external-link button is-normal is-rounded is-dark coming-soon" tabindex="0" aria-label="Poster (coming soon)">
+                <span class="icon"><i class="fas fa-image"></i></span><span>Poster</span>
+              </a>
+            </span>
+          </div>
+
+          <p class="hero-subtitle">
+            ACR is a plug-in that extends existing unsupervised domain adaptation (UDA) methods for semantic segmentation
+            to handle both domain and taxonomy shift. Target-only classes are recovered from a handful of labeled target images, with no extra
+            cost at inference.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ TEASER ============================ -->
+<section class="hero teaser">
+  <div class="hero-body" style="padding-top: 0.5rem;">
+    <div class="container">
+      <div class="figure-frame">
+        <img src="static/images/qualitative.png" alt="Qualitative comparison on ESCDD to PVF1 and ESCDD to PVF1UV adaptation">
+      </div>
+      <p class="caption-text">
+        ACR is evaluated on photovoltaic (PV) segmentation datasets, with electroluminescence (EL) images (ESCDD) as the
+        source domain and RGB (PVF1) and UV (PVF1UV) images as the target domains.
+        ACR recovers target-only classes (e.g. <i>module spacing</i>, <i>ribbon crack</i>) that standard UDA methods cannot predict.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ HIGHLIGHTS ============================ -->
+<section class="section soft-section section-spacious">
+  <div class="container">
+    <h2 class="title is-3 has-text-centered">Highlights</h2>
+    <div class="highlights-shell">
+      <div class="highlights-grid">
+        <div class="highlight-card card-amber">
+          <div class="highlight-topline">EL &rarr; UV &middot; DAFormer</div>
+          <div class="highlight-number">+13.41 <small>mIoU</small></div>
+          <div class="highlight-text">on the <strong>complete target taxonomy</strong>, including classes the source never labels.</div>
+        </div>
+        <div class="highlight-card card-blue">
+          <div class="highlight-topline">EL &rarr; UV &middot; DAFormer</div>
+          <div class="highlight-number">+4.80 <small>mIoU</small></div>
+          <div class="highlight-text">on the <strong>shared classes</strong> that source and target have in common.</div>
+        </div>
+        <div class="highlight-card card-lilac">
+          <div class="highlight-topline">Supervision</div>
+          <div class="highlight-number">&le; 2%</div>
+          <div class="highlight-text">of target samples labeled to recover each <strong>target-private class</strong>.</div>
+        </div>
+        <div class="highlight-card card-green">
+          <div class="highlight-topline">Deployment</div>
+          <div class="highlight-number">0</div>
+          <div class="highlight-text">extra parameters or latency at inference: DPR and EAPR run <strong>only during training</strong>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ABSTRACT ============================ -->
+<section class="section section-spacious">
+  <div class="container">
+    <h2 class="title is-3 has-text-centered">Abstract</h2>
+    <div class="prose">
+      <p>
+        Semantic segmentation in specialized domains, such as industrial inspection and medical imagery, is challenged not only by
+        distribution shifts across acquisition conditions, but also by discrepancies between source and target taxonomies. This is
+        particularly relevant to photovoltaic (PV) inspection, where annotations require expert knowledge, datasets are small and
+        imbalanced, and different imaging modalities such as electroluminescence (EL), ultraviolet-induced fluorescence (UV) and
+        visible light (RGB) imagery reveal complementary structural and defect-related characteristics.
+      </p>
+      <p>
+        We introduce <b>anchored class recovery (ACR)</b>, a domain-adaptive semantic segmentation framework that jointly addresses
+        distribution and taxonomy shifts. Our approach enhances self-training unsupervised domain adaptation pipelines through
+        <b>dual prototype refinement (DPR)</b>, which refines the target adaptation for shared classes using a feature prototype bank.
+        For target-private classes, an <b>exemplar-anchored pseudo-label recovery (EAPR)</b> module combines a frozen SAM&nbsp;2 backbone
+        with a lightweight few-shot learner to generate class-specific pseudo-labels from minimal target annotations.
+      </p>
+      <p>
+        We evaluate ACR on one public EL dataset and two PV datasets that we collected using a robotic inspection platform, covering
+        both RGB and UV imagery. To the best of our knowledge, this is the first systematic study of cross-modality domain adaptation
+        for PV semantic segmentation. In the challenging EL&rarr;UV setting, ACR improves DAFormer by <b>4.80 mIoU</b> points on the
+        shared taxonomy and by <b>13.41 mIoU</b> points on the complete target taxonomy.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PROBLEM / DATASETS ============================ -->
+<section class="section soft-section section-spacious">
+  <div class="container">
+    <div class="section-head">
+      <span class="pill">Problem setting</span>
+      <h2 class="title is-3">Distribution and Taxonomy Shift</h2>
+      <p class="section-intro">
+        Most UDA methods assume the source and target domains share the same label space. In expert
+        domains like PV inspection this rarely holds: each imaging modality reveals different structures, and some target classes have
+        zero source pixels. ACR splits the target label space into shared classes, adapted without target labels, and
+        target-private classes, recovered from a handful of target exemplars.
+      </p>
+    </div>
+    <div class="figure-frame">
+      <img src="static/images/datasets.png" alt="Samples, class distribution and feature PCA for ESCDD, PVF1 and PVF1UV">
+    </div>
+    <p class="caption-text">
+      (a) Samples from the three PV datasets: <a href="https://huggingface.co/datasets/snt-ubix/escdd">ESCDD</a> (EL), PVF1 (RGB) and PVF1UV (UV). (b) Per-class pixel distribution
+      (the dominant <i>cell</i> class is omitted). (c) PCA of frozen DINOv3 features: the three modalities form well-separated
+      clusters, revealing a large cross-modality gap.
+    </p>
+  </div>
+</section>
+
+<!-- ============================ METHOD ============================ -->
+<section class="section section-spacious">
+  <div class="container">
+    <div class="section-head">
+      <span class="pill">Method</span>
+      <h2 class="title is-3"><span class="acr-initial">A</span>nchored <span class="acr-initial">C</span>lass <span class="acr-initial">R</span>ecovery</h2>
+    </div>
+    <div class="figure-frame">
+      <img src="static/images/method.png" alt="Overview of the ACR architecture">
+    </div>
+    <p class="caption-text">
+      Overview of ACR. Blue: supervised source training. Pink: conventional UDA adaptation. Green: teacher pseudo-labels refined by DPR.
+      Red: few-shot relabeling of target-private classes by EAPR.
+    </p>
+
+    <div class="highlights-shell" style="margin-top: 2rem;">
+      <div class="highlights-grid three">
+        <div class="highlight-card card-green">
+          <div class="highlight-topline">Shared classes</div>
+          <div class="highlight-title">Dual Prototype Refinement (DPR)</div>
+          <div class="highlight-text">
+            An EMA-updated bank of per-class feature prototypes, used in two spaces.
+            <strong>CPA</strong> (class-prototype alignment) pulls source and target features of each class toward a shared prototype.<br>
+            <strong>PAPR</strong> (prototype-anchored pseudo-label recovery) relabels uncertain target pixels to thin classes when their
+            features are decisively closer to that class's prototype, restoring supervision the confidence-gated teacher omits.
+          </div>
+        </div>
+        <div class="highlight-card card-rose">
+          <div class="highlight-topline">Target-private classes</div>
+          <div class="highlight-title">Exemplar-Anchored Pseudo-label Recovery (EAPR)</div>
+          <div class="highlight-text">
+            A frozen <strong>SAM&nbsp;2</strong> encoder with a lightweight few-shot learner, mapping network and adaptive fusion module,
+            adapted from <a href="https://ojs.aaai.org/index.php/AAAI/article/view/37502">OFL-SAM&nbsp;2</a>. Trained per class on &le;&nbsp;2% of target samples, it writes pseudo-labels for classes
+            that have no source pixels. Each extra class adds only 1.21M parameters during training.
+          </div>
+        </div>
+        <div class="highlight-card card-blue">
+          <div class="highlight-topline">Deployment</div>
+          <div class="highlight-title">No inference overhead</div>
+          <div class="highlight-text">
+            DPR and EAPR are used only during training. At test time, prediction is a single forward pass of the student network,
+            so the deployed model keeps the size and speed of the base UDA method. ACR plugs into
+            <strong>DAFormer</strong> and <strong>MIC</strong> without changing their architecture.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ RESULTS ============================ -->
+<section class="section soft-section section-spacious">
+  <div class="container">
+    <div class="section-head">
+      <span class="pill">Results</span>
+      <h2 class="title is-3">Recovering Classes the Source Never Labeled</h2>
+      <p class="section-intro">
+        ACR is used with two UDA base models, <b>DAFormer</b> and <b>MIC</b>. Closed-set methods (DAFormer, SeCoV2, MIC) cannot predict
+        target-private classes, so those classes count as 0 IoU in mIoU<sub>all</sub>. On the shared classes (mIoU<sub>shared</sub>),
+        ACR uses no target labels, so it has the same supervision as the baselines.
+      </p>
+    </div>
+
+    <!-- Values from Tables 2 and 3 of the paper. Per method: --s = mIoU_shared, --a = mIoU_all, on the shared 0–35 axis. -->
+    <div class="chart-grid">
+      <figure class="chart-card paired" aria-labelledby="uv-chart-title">
+        <div class="chart-title" id="uv-chart-title">EL &rarr; UV &nbsp;(ESCDD &rarr; PVF1UV)</div>
+        <div class="chart-subtitle">mIoU (%) over the 7 shared classes and all 9 target classes. Higher is better. Gains are over each base model.</div>
+        <div class="chart-legend"><span><span class="swatch swatch-shared"></span>Shared classes</span><span><span class="swatch swatch-all"></span>All classes</span></div>
+        <div class="bar-row pair" style="--s: 23.55; --a: 18.32;"><span class="bar-label">DAFormer</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>23.55</span><span><span class="is-sr-only">all: </span>18.32</span></span></div>
+        <div class="bar-row pair" style="--s: 23.88; --a: 18.58;"><span class="bar-label">DAFormer + SeCoV2</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>23.88</span><span><span class="is-sr-only">all: </span>18.58</span></span></div>
+        <div class="bar-row pair ours" style="--s: 28.35; --a: 31.73;"><span class="bar-label">DAFormer + ACR</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>28.35<span class="delta">+4.80</span></span><span><span class="is-sr-only">all: </span>31.73<span class="delta">+13.41</span></span></span></div>
+        <div class="bar-row bar-gap" aria-hidden="true"><span></span><div class="bar-track"></div><span></span></div>
+        <div class="bar-row pair" style="--s: 23.34; --a: 18.16;"><span class="bar-label">MIC</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>23.34</span><span><span class="is-sr-only">all: </span>18.16</span></span></div>
+        <div class="bar-row pair" style="--s: 22.18; --a: 17.26;"><span class="bar-label">MIC-CSI</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>22.18</span><span><span class="is-sr-only">all: </span>17.26</span></span></div>
+        <div class="bar-row pair" style="--s: 22.39; --a: 18.17;"><span class="bar-label">DYNALIGN</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>22.39</span><span><span class="is-sr-only">all: </span>18.17</span></span></div>
+        <div class="bar-row pair ours" style="--s: 24.00; --a: 27.66;"><span class="bar-label">MIC + ACR</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>24.00<span class="delta">+0.66</span></span><span><span class="is-sr-only">all: </span>27.66<span class="delta">+9.50</span></span></span></div>
+        <div class="bar-row" aria-hidden="true"><span></span><div class="axis-ticks"><span style="left: 0%;">0</span><span style="left: 28.571%;">10</span><span style="left: 57.143%;">20</span><span style="left: 85.714%;">30</span></div><span></span></div>
+      </figure>
+
+      <figure class="chart-card paired" aria-labelledby="rgb-chart-title">
+        <div class="chart-title" id="rgb-chart-title">EL &rarr; RGB &nbsp;(ESCDD &rarr; PVF1)</div>
+        <div class="chart-subtitle">mIoU (%) over the 7 shared classes and all 8 target classes. Higher is better. Gains are over each base model.</div>
+        <div class="chart-legend"><span><span class="swatch swatch-shared"></span>Shared classes</span><span><span class="swatch swatch-all"></span>All classes</span></div>
+        <div class="bar-row pair" style="--s: 26.22; --a: 22.94;"><span class="bar-label">DAFormer</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>26.22</span><span><span class="is-sr-only">all: </span>22.94</span></span></div>
+        <div class="bar-row pair" style="--s: 21.95; --a: 19.20;"><span class="bar-label">DAFormer + SeCoV2</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>21.95</span><span><span class="is-sr-only">all: </span>19.20</span></span></div>
+        <div class="bar-row pair ours" style="--s: 21.60; --a: 22.92;"><span class="bar-label">DAFormer + ACR</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>21.60<span class="delta">&minus;4.62</span></span><span><span class="is-sr-only">all: </span>22.92<span class="delta">&minus;0.02</span></span></span></div>
+        <div class="bar-row bar-gap" aria-hidden="true"><span></span><div class="bar-track"></div><span></span></div>
+        <div class="bar-row pair" style="--s: 27.80; --a: 24.32;"><span class="bar-label">MIC</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>27.80</span><span><span class="is-sr-only">all: </span>24.32</span></span></div>
+        <div class="bar-row pair" style="--s: 19.09; --a: 16.70;"><span class="bar-label">MIC-CSI</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>19.09</span><span><span class="is-sr-only">all: </span>16.70</span></span></div>
+        <div class="bar-row pair" style="--s: 15.30; --a: 13.73;"><span class="bar-label">DYNALIGN</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>15.30</span><span><span class="is-sr-only">all: </span>13.73</span></span></div>
+        <div class="bar-row pair ours" style="--s: 24.40; --a: 26.58;"><span class="bar-label">MIC + ACR</span><div class="bar-track"><div class="bar bar-shared"></div><div class="bar bar-all"></div></div><span class="bar-value"><span><span class="is-sr-only">shared: </span>24.40<span class="delta">&minus;3.40</span></span><span><span class="is-sr-only">all: </span>26.58<span class="delta">+2.26</span></span></span></div>
+        <div class="bar-row" aria-hidden="true"><span></span><div class="axis-ticks"><span style="left: 0%;">0</span><span style="left: 28.571%;">10</span><span style="left: 57.143%;">20</span><span style="left: 85.714%;">30</span></div><span></span></div>
+      </figure>
+    </div>
+    <p class="caption-text">
+      On EL&rarr;RGB, the gain on the target-private class comes with a trade-off on some frequent shared classes
+      (e.g. <i>busbars</i>), which leaves DAFormer + ACR level with DAFormer overall.
+    </p>
+
+    <div class="subhead">Target-private classes</div>
+    <div class="highlights-shell">
+      <div class="highlights-grid three">
+        <div class="highlight-card card-rose">
+          <div class="highlight-topline">EL &rarr; UV &middot; module spacing</div>
+          <div class="highlight-number">71.84 <small>IoU</small></div>
+          <div class="highlight-text">with DAFormer + ACR. Best other method: <strong>6.05</strong> (DYNALIGN).</div>
+        </div>
+        <div class="highlight-card card-amber">
+          <div class="highlight-topline">EL &rarr; UV &middot; ribbon crack</div>
+          <div class="highlight-number">15.26 <small>IoU</small></div>
+          <div class="highlight-text">with DAFormer + ACR. Best other method: <strong>0.75</strong> (DYNALIGN).</div>
+        </div>
+        <div class="highlight-card card-blue">
+          <div class="highlight-topline">EL &rarr; RGB &middot; module spacing</div>
+          <div class="highlight-number">41.81 <small>IoU</small></div>
+          <div class="highlight-text">with MIC + ACR. Best other method: <strong>2.76</strong> (DYNALIGN).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- <div class="subhead">Ablation (EL &rarr; UV, DAFormer)</div>
+    <figure class="chart-card single" aria-labelledby="abl-chart-title">
+      <div class="chart-title" id="abl-chart-title">What each component adds</div>
+      <div class="chart-subtitle">mIoU<sub>all</sub> (%). Gains are over the DAFormer baseline.</div>
+      <div class="bar-row" style="--v: 18.32;"><span class="bar-label">Baseline</span><div class="bar-track"><div class="bar"></div></div><span class="bar-value">18.32</span></div>
+      <div class="bar-row" style="--v: 23.34;"><span class="bar-label">+ DPR</span><div class="bar-track"><div class="bar"></div></div><span class="bar-value">23.34<span class="delta">+5.02</span></span></div>
+      <div class="bar-row" style="--v: 29.24;"><span class="bar-label">+ EAPR</span><div class="bar-track"><div class="bar"></div></div><span class="bar-value">29.24<span class="delta">+10.92</span></span></div>
+      <div class="bar-row ours" style="--v: 31.73;"><span class="bar-label">ACR (DPR + EAPR)</span><div class="bar-track"><div class="bar"></div></div><span class="bar-value">31.73<span class="delta">+13.41</span></span></div>
+      <div class="bar-row" aria-hidden="true"><span></span><div class="axis-ticks"><span style="left: 0%;">0</span><span style="left: 28.571%;">10</span><span style="left: 57.143%;">20</span><span style="left: 85.714%;">30</span></div><span></span></div>
+      <p class="chart-note">
+        <strong>DPR</strong> strengthens the shared classes (mIoU<sub>shared</sub> 23.55 &rarr; 30.02).
+        <strong>EAPR</strong> extends the model to target-private classes (45.42 mIoU on them).
+        Together they give the best overall score.
+      </p>
+    </figure>
+  </div> -->
+</section>
+
+<!-- ============================ GENERALIZATION ============================ -->
+<section class="section section-spacious">
+  <div class="container">
+    <div class="section-head">
+      <span class="pill">Generalization</span>
+      <h2 class="title is-3">Beyond PV: Cross-Geography Remote Sensing</h2>
+      <p class="section-intro">
+        On SpaceNet-8, adapting from Louisiana-East (USA) to Germany, MIC + ACR raises the thin, hard-to-recover <b>road</b> class
+        from 0.01% to 1.84% IoU and overall mIoU from 46.31% to 46.60%, with <i>building</i> slightly lower (40.50% &rarr; 39.79%).
+        This is initial evidence that anchored recovery helps underrepresented structures outside PV inspection.
+      </p>
+    </div>
+    <div class="figure-frame">
+      <img src="static/images/spacenet.jpg" alt="SpaceNet-8 qualitative results: image, ground truth, MIC, MIC+ACR">
+    </div>
+    <p class="caption-text">Red: <i>building</i>. Blue: <i>road</i>.</p>
+  </div>
+</section>
+
+<!-- ============================ CONTACT ============================ -->
+<section class="section section-spacious" id="Contact" style="padding-top: 1rem;">
+  <div class="container">
+    <h2 class="title is-3 has-text-centered">Contact</h2>
+    <div class="figure-frame narrow-frame">
+      <p class="contact-line">
+        <span class="icon"><i class="fas fa-envelope"></i></span>
+        For questions, contact <a href="mailto:shiva.hanifi@uni.lu"><strong>shiva.hanifi@uni.lu</strong></a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BIBTEX ============================ -->
+<section class="section soft-section section-spacious" id="BibTeX">
+  <div class="container">
+    <h2 class="title is-3 has-text-centered">BibTeX</h2>
+    <div class="figure-frame bibtex-frame">
+<pre><code>@inproceedings{hanifi2027acr,
+  title     = {{ACR}: Domain-Adaptive Semantic Segmentation under Taxonomy Shift in Specialized Domains},
+  author    = {Hanifi, Shiva and Jafarnejad, Sasan and Cormier, Mathieu and Elghazaly, Gamal and Frank, Raphael},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2027}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ACKNOWLEDGMENTS ============================ -->
+<section class="section acknowledgments" style="padding-top: 2rem; padding-bottom: 3rem;">
+  <div class="container">
+    <p>
+      <strong>Acknowledgments.</strong>
+      This work was funded by <a href="https://www.solarcleano.com/">SolarCleano</a>.
+      We thank SolarCleano for providing access to its robotic inspection platform for collecting the PVF1 and PVF1UV datasets.
+    </p>
+  </div>
+</section>
+
+</body>
+</html>
